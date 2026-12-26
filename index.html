@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Числовая головоломка</title>
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#ffd54f">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -30,7 +32,6 @@
   #bg svg { width: 100%; height: 100%; display: block; }
   body::before { display: none; }
 
-  /* Значок монеты (inline SVG) */
   .coin-icon {
     display: inline-block;
     width: 1.2em;
@@ -213,14 +214,36 @@
 
   .tile {
     display: flex; align-items: center; justify-content: center;
-    background: rgba(0, 150, 220, 0.75);
+    background: linear-gradient(135deg,
+      rgba(255, 99, 132, 0.55) 0%,
+      rgba(255, 159, 64, 0.55) 20%,
+      rgba(255, 235, 59, 0.55) 40%,
+      rgba(76, 220, 150, 0.55) 60%,
+      rgba(80, 170, 255, 0.55) 80%,
+      rgba(180, 120, 255, 0.55) 100%
+    );
+    backdrop-filter: blur(4px);
     color: #ffffff;
-    font-weight: 700; border-radius: 8px; cursor: pointer; user-select: none;
+    font-weight: 700;
+    border-radius: 8px;
+    cursor: pointer;
+    user-select: none;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.55);
     transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
   }
-  .tile:hover { background: rgba(0, 180, 250, 0.85); }
+  .tile:hover {
+    background: linear-gradient(135deg,
+      rgba(255, 110, 140, 0.75) 0%,
+      rgba(255, 170, 80, 0.75) 20%,
+      rgba(255, 240, 90, 0.75) 40%,
+      rgba(90, 235, 170, 0.75) 60%,
+      rgba(100, 190, 255, 0.75) 80%,
+      rgba(195, 140, 255, 0.75) 100%
+    );
+  }
   .tile:active { transform: scale(0.95); }
-  .tile.empty { background: transparent; cursor: default; }
+  .tile.empty { background: transparent; cursor: default; backdrop-filter: none; text-shadow: none; }
+
   .tile.correct {
     background: #00e676;
     color: #ffffff;
@@ -484,7 +507,6 @@
     </svg>
   </div>
 
-  <!-- Шаблон значка монеты -->
   <template id="coinTpl">
     <span class="coin-icon">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
@@ -566,7 +588,6 @@
     </div>
   </div>
 
-  <!-- Летающая монета -->
   <div id="flyingCoin" title="Поймай меня!">
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 220">
       <defs>
@@ -710,7 +731,6 @@ let explosionActive = false;
 let explosionHideTimeout = null;
 const EXPLOSION_TIMEOUT = 7000;
 
-// Заполняем все [data-coin] значком монеты
 const coinTpl = document.getElementById('coinTpl');
 document.querySelectorAll('[data-coin]').forEach(el => {
   el.innerHTML = coinTpl.innerHTML;
@@ -720,7 +740,6 @@ function makeCoinHTML() {
   return coinTpl.innerHTML;
 }
 
-// ===== МУЗЫКА =====
 let musicAutoStarted = false;
 function tryAutoStartMusic() {
   if (musicAutoStarted) return;
@@ -751,7 +770,6 @@ function updateCoinDisplays() {
   }
 }
 
-// ===== НАСТРОЙКИ ВЗРЫВА =====
 function loadIdleSettings() {
   const enabled = localStorage.getItem('idleEnabled');
   if (enabled !== null) idleEnabled = enabled === '1';
@@ -851,7 +869,6 @@ undoBtn.addEventListener('click', () => {
   showCoinMsg(`−${UNDO_COST} <span data-coin>${makeCoinHTML()}</span> · Возвращено`);
 });
 
-// ===== ПРОГРЕСС =====
 function loadProgress() {
   const saved = localStorage.getItem('puzzleProgress');
   if (saved) {
@@ -877,7 +894,6 @@ function updateLevelSelectButton() {
   levelSelectBtn.style.display = maxUnlocked > 1 ? 'inline-block' : 'none';
 }
 
-// ===== МЕНЮ / УРОВНИ / НАСТРОЙКИ =====
 settingsBtn.addEventListener('click', () => {
   menuEl.classList.add('hidden');
   settingsPanel.classList.add('visible');
@@ -940,7 +956,6 @@ menuBtn.addEventListener('click', () => {
   updateLevelSelectButton();
 });
 
-// ===== МУЗЫКА =====
 musicBtn.addEventListener('click', () => {
   if (musicPlaying) {
     bgMusic.pause();
@@ -958,7 +973,6 @@ musicBtn.addEventListener('click', () => {
   musicPlaying = !musicPlaying;
 });
 
-// ===== ИГРА =====
 function formatTime(s) {
   const m = Math.floor(s / 60).toString().padStart(2, '0');
   const sec = (s % 60).toString().padStart(2, '0');
@@ -1117,7 +1131,6 @@ window.addEventListener('resize', () => {
   if (gameEl.classList.contains('visible')) render();
 });
 
-// ===== ЛЕТАЮЩАЯ КРЫЛАТАЯ МОНЕТА (раз в 10–15 минут) =====
 let flyingCoinActive = false;
 let flyingCoinRaf = null;
 
@@ -1184,10 +1197,9 @@ flyingCoinEl.addEventListener('click', () => {
   openMatchGame();
 });
 
-// ===== БОНУСНАЯ ИГРА «ТРИ В РЯД» =====
 const MATCH_TYPES = ['coin', 'gem', 'star', 'bell', 'clover'];
 const MATCH_EMOJI_MAP = {
-  coin: '', // будет заменено на SVG
+  coin: '',
   gem: '💎',
   star: '⭐',
   bell: '🔔',
@@ -1347,7 +1359,6 @@ function processMatches() {
   }, 250);
 }
 
-// ===== СТАРТ =====
 loadProgress();
 loadIdleSettings();
 scheduleFlyingCoin();
