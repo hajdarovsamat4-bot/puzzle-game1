@@ -1,7 +1,7 @@
 {
   "name": "Числовая головоломка",
   "short_name": "Пятнашки",
-  "start_url": "/головоломка/",
+  "start_url": "/puzzle-game1/",
   "display": "standalone",
   "background_color": "#1a1a2e",
   "theme_color": "#ffd54f",
