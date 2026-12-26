@@ -3,6 +3,7 @@
   "short_name": "Пятнашки",
   "start_url": "/puzzle-game1/",
   "display": "standalone",
+  "description": "Числовая головоломка",
   "background_color": "#1a1a2e",
   "theme_color": "#ffd54f",
   "icons": [
