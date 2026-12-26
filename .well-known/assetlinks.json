@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.hajdarovsamat4.puzzle",
+        "sha256_cert_fingerprints": ["74:CD:94:7C:DD:0A:40:BB:2B:D2:C7:1C:6F:AB:C9:16:79:3F:E4:87:D6:E9:7B:F6:4F:A3:A7:3D:64:EE:DF:D5"]
+      }
+    }]
