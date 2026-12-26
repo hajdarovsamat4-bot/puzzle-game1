@@ -1,0 +1,1356 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Числовая головоломка</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, sans-serif;
+    color: #eee;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 16px;
+    background: #1a1a2e;
+    overflow-x: hidden;
+  }
+
+  #bg {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+  }
+  #bg svg { width: 100%; height: 100%; display: block; }
+  body::before { display: none; }
+
+  /* Значок монеты (inline SVG) */
+  .coin-icon {
+    display: inline-block;
+    width: 1.2em;
+    height: 1.2em;
+    vertical-align: -0.2em;
+    margin-left: 4px;
+  }
+  .coin-icon svg { width: 100%; height: 100%; display: block; }
+
+  #menu {
+    position: relative; z-index: 2;
+    display: flex; flex-direction: column; align-items: center; gap: 14px;
+    text-align: center; padding: 28px 36px;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+    max-width: 92vw;
+  }
+  #menu.hidden { display: none; }
+  #menu h1 {
+    font-size: 1.8rem;
+    letter-spacing: 0.5px;
+    color: #fff;
+    text-shadow: 0 3px 12px rgba(0,0,0,0.75), 0 0 2px rgba(0,0,0,0.6);
+  }
+  #menu .counter {
+    font-size: 1.1rem;
+    color: #fff;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.75);
+  }
+  #menu .counter b {
+    color: #ffd54f;
+    font-size: 1.35rem;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.7);
+  }
+
+  .btn-main {
+    padding: 14px 48px; font-size: 1.25rem; font-weight: 700;
+    border: none; border-radius: 12px; background: #ffd54f; color: #1a1a2e;
+    cursor: pointer; box-shadow: 0 6px 0 #c9a227, 0 8px 20px rgba(255,213,79,0.35);
+    transition: transform 0.1s, box-shadow 0.1s;
+    outline: none;
+  }
+  .btn-main:hover { background: #ffe082; }
+  .btn-main:active { transform: translateY(4px); box-shadow: 0 2px 0 #c9a227, 0 4px 12px rgba(255,213,79,0.3); }
+  .btn-main:focus { outline: none; }
+
+  .btn-secondary {
+    padding: 10px 24px; font-size: 1rem; font-weight: 600;
+    border: none; border-radius: 10px; background: #4a6fa5; color: #fff;
+    cursor: pointer; box-shadow: 0 4px 0 #35527e;
+    transition: transform 0.1s, box-shadow 0.1s;
+    outline: none;
+  }
+  .btn-secondary:hover { background: #5a80b8; }
+  .btn-secondary:active { transform: translateY(2px); box-shadow: 0 2px 0 #35527e; }
+  .btn-secondary:focus { outline: none; }
+
+  #settingsBtn, #levelSelectBtn {
+    position: fixed;
+    top: 12px;
+    z-index: 15;
+  }
+  #settingsBtn { right: 12px; }
+  #levelSelectBtn { left: 12px; }
+
+  #settingsPanel {
+    position: relative; z-index: 2;
+    display: none; flex-direction: column; align-items: center; gap: 16px;
+    text-align: center; padding: 28px 36px;
+    background: rgba(22,33,62,0.82); border-radius: 16px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.08);
+    backdrop-filter: blur(8px);
+    max-width: 92vw; min-width: 280px;
+  }
+  #settingsPanel.visible { display: flex; }
+  #settingsPanel h2 { font-size: 1.4rem; color: #ffd54f; }
+  .setting-row {
+    display: flex; flex-direction: column; gap: 8px;
+    width: 100%; text-align: left;
+    padding: 12px 16px; border-radius: 10px;
+    background: rgba(10,12,30,0.45);
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.06);
+    font-size: 0.95rem; color: #ccc;
+  }
+  .setting-row label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+  .setting-row input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; }
+  .setting-row .slider-line { display: flex; align-items: center; gap: 10px; }
+  .setting-row input[type="range"] { flex: 1; cursor: pointer; }
+  .setting-row .val { color: #ffd54f; font-weight: 700; min-width: 48px; text-align: right; }
+
+  #levelSelect {
+    position: fixed; inset: 0; z-index: 30;
+    display: none; align-items: center; justify-content: center;
+    background: rgba(10,12,30,0.75);
+    padding: 16px;
+  }
+  #levelSelect.visible { display: flex; }
+  #levelSelect .panel {
+    max-width: 92vw; max-height: 80vh; overflow-y: auto;
+    background: rgba(22,33,62,0.95);
+    border-radius: 16px; padding: 20px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.08);
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  #levelSelect .panel h2 { font-size: 1.2rem; text-align: center; color: #ffd54f; }
+  #levelSelect .grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+    gap: 8px;
+  }
+  #levelSelect .lvBtn {
+    padding: 10px 0; font-size: 0.95rem; font-weight: 700;
+    border: none; border-radius: 8px; background: #0f3460; color: #fff;
+    cursor: pointer; transition: background 0.15s;
+    outline: none;
+  }
+  #levelSelect .lvBtn:hover { background: #1a4a7a; }
+  #levelSelect .lvBtn.current { background: #ffd54f; color: #1a1a2e; }
+  #levelSelect .closeBtn {
+    padding: 10px 20px; font-size: 1rem; font-weight: 600;
+    border: none; border-radius: 8px; background: #e94560; color: #fff;
+    cursor: pointer; align-self: center;
+    outline: none;
+  }
+  #levelSelect .closeBtn:hover { background: #ff5a75; }
+
+  #game { position: relative; z-index: 2; display: none; flex-direction: column; align-items: center; }
+  #game.visible { display: flex; }
+
+  #hud {
+    display: flex; align-items: center; gap: 16px;
+    margin-bottom: 12px;
+    padding: 4px 8px;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+    font-size: 0.95rem;
+    flex-wrap: wrap; justify-content: center;
+  }
+  #hud .stat {
+    color: #ffd54f;
+    font-weight: 600;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.85);
+  }
+  #hud .stat b {
+    color: #ffd54f;
+    font-size: 1.15rem;
+    margin-left: 4px;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.85);
+  }
+  #hud button {
+    padding: 6px 14px; font-size: 0.9rem; font-weight: 600;
+    border: none; border-radius: 8px; cursor: pointer;
+    outline: none;
+  }
+  #pauseBtn { background: #e94560; color: #fff; }
+  #pauseBtn:hover { background: #ff5a75; }
+  #menuBtn {
+    background: #ffffff;
+    color: #ffd54f;
+    box-shadow: 0 3px 0 #c7c7c7;
+  }
+  #menuBtn:hover { background: #f2f2f2; }
+  #menuBtn:active { transform: translateY(2px); box-shadow: 0 1px 0 #c7c7c7; }
+
+  #info { margin-bottom: 10px; font-size: 0.95rem; color: #ffd54f; font-weight: 600; text-shadow: 0 1px 4px rgba(0,0,0,0.85); }
+  #boardWrap { position: relative; }
+
+  #board {
+    display: grid; gap: 6px;
+    background: transparent;
+    padding: 10px;
+    border-radius: 12px;
+    box-shadow: none;
+    backdrop-filter: none;
+    transition: filter 0.2s;
+    width: min(92vw, 640px);
+  }
+  #board.paused { filter: blur(4px) brightness(0.6); pointer-events: none; }
+
+  .tile {
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(0, 150, 220, 0.75);
+    color: #ffffff;
+    font-weight: 700; border-radius: 8px; cursor: pointer; user-select: none;
+    transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
+  }
+  .tile:hover { background: rgba(0, 180, 250, 0.85); }
+  .tile:active { transform: scale(0.95); }
+  .tile.empty { background: transparent; cursor: default; }
+  .tile.correct {
+    background: #00e676;
+    color: #ffffff;
+    box-shadow: 0 0 12px rgba(0, 230, 118, 0.75), inset 0 0 6px rgba(255, 255, 255, 0.35);
+    text-shadow: 0 1px 3px rgba(0,0,0,0.4);
+  }
+
+  #pauseOverlay {
+    position: absolute; inset: 0; display: none;
+    flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    background: rgba(10,12,30,0.55); border-radius: 12px; z-index: 3;
+  }
+  #pauseOverlay.visible { display: flex; }
+  #pauseOverlay .label { font-size: 1.4rem; font-weight: 700; color: #ffd54f; text-shadow: 0 2px 8px rgba(0,0,0,0.7); }
+  #resumeBtn {
+    padding: 10px 26px; font-size: 1rem; font-weight: 700;
+    border: none; border-radius: 10px; background: #ffd54f; color: #1a1a2e;
+    cursor: pointer; box-shadow: 0 4px 0 #c9a227;
+    outline: none;
+  }
+  #resumeBtn:active { transform: translateY(2px); box-shadow: 0 2px 0 #c9a227; }
+  #win { margin-top: 14px; font-size: 1.1rem; color: #4caf50; font-weight: 700; text-shadow: 0 1px 4px rgba(0,0,0,0.6); display: none; }
+  #restart {
+    margin-top: 12px; padding: 10px 20px; font-size: 1rem;
+    border: none; border-radius: 8px; background: #e94560; color: #fff;
+    cursor: pointer; font-weight: 600;
+    outline: none;
+  }
+  #restart:hover { background: #ff5a75; }
+
+  #musicBtn {
+    position: fixed;
+    bottom: 12px;
+    left: 12px;
+    z-index: 10;
+    padding: 8px 14px;
+    border: none;
+    border-radius: 8px;
+    background: #e94560;
+    color: #fff;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+    outline: none;
+  }
+  #musicBtn:hover { background: #ff5a75; }
+
+  #explosionOverlay {
+    position: fixed; inset: 0; z-index: 25;
+    display: none;
+    align-items: center; justify-content: center;
+    pointer-events: none;
+  }
+  #explosionOverlay.visible { display: flex; }
+  #explosionOverlay .box {
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+    padding: 20px 24px;
+    background: linear-gradient(135deg, #e53935 0%, #b71c1c 100%);
+    border-radius: 16px;
+    box-shadow: 0 10px 35px rgba(0,0,0,0.65), 0 0 0 2px rgba(255,255,255,0.15);
+    pointer-events: auto;
+    text-align: center;
+    max-width: 90vw;
+  }
+  #explosionOverlay .label {
+    font-size: 1.15rem; font-weight: 800;
+    color: #fff;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.6);
+  }
+  #undoBtn {
+    padding: 10px 20px; font-size: 1rem; font-weight: 700;
+    border: none; border-radius: 10px;
+    background: #ffd54f; color: #1a1a2e;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #c9a227;
+    outline: none;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  #undoBtn:active { transform: translateY(2px); box-shadow: 0 2px 0 #c9a227; }
+  #undoBtn:disabled {
+    background: rgba(255,255,255,0.45); color: #333; box-shadow: 0 4px 0 rgba(0,0,0,0.25); cursor: not-allowed;
+  }
+  #closeExplosionBtn {
+    padding: 8px 18px; font-size: 0.9rem; font-weight: 700;
+    border: none; border-radius: 8px;
+    background: rgba(255,255,255,0.9); color: #b71c1c;
+    cursor: pointer;
+    outline: none;
+  }
+  #closeExplosionBtn:hover { background: #fff; }
+
+  #flyingCoin {
+    position: fixed;
+    z-index: 18;
+    width: 110px;
+    height: auto;
+    cursor: pointer;
+    user-select: none;
+    display: none;
+    pointer-events: auto;
+    filter: drop-shadow(0 0 12px rgba(255,213,79,0.85));
+    transition: transform 0.12s ease;
+    animation: wingFlap 0.6s infinite alternate;
+  }
+  #flyingCoin:hover { transform: scale(1.15); }
+  #flyingCoin svg { width: 100%; height: auto; display: block; }
+  @keyframes wingFlap {
+    from { filter: drop-shadow(0 0 10px rgba(255,213,79,0.8)); }
+    to   { filter: drop-shadow(0 0 18px rgba(255,235,130,1)); }
+  }
+
+  #matchOverlay {
+    position: fixed; inset: 0; z-index: 28;
+    display: none; align-items: center; justify-content: center;
+    background: rgba(10,12,30,0.82);
+    padding: 16px;
+  }
+  #matchOverlay.visible { display: flex; }
+  #matchOverlay .panel {
+    background: rgba(22,33,62,0.98);
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.7), 0 0 0 1px rgba(255,255,255,0.08);
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+    max-width: 94vw;
+    text-align: center;
+  }
+  #matchOverlay h2 { font-size: 1.3rem; color: #ffd54f; }
+  #matchOverlay .info { font-size: 0.95rem; color: #fff; }
+  #matchGrid {
+    display: grid;
+    grid-template-columns: repeat(3, 70px);
+    gap: 6px;
+  }
+  .matchTile {
+    width: 70px; height: 70px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 2rem;
+    background: rgba(15,52,96,0.85);
+    border-radius: 10px;
+    cursor: pointer;
+    user-select: none;
+    transition: transform 0.15s, background 0.15s;
+  }
+  .matchTile:hover { background: rgba(26,74,122,0.95); }
+  .matchTile.selected { outline: 3px solid #ffd54f; transform: scale(1.05); }
+  .matchTile.empty { background: rgba(15,52,96,0.35); cursor: default; }
+  .matchTile.empty:hover { background: rgba(15,52,96,0.35); }
+  .matchTile .coin-icon { width: 42px; height: 42px; margin: 0; }
+  #matchOverlay .row { display: flex; gap: 10px; }
+  #matchOverlay button {
+    padding: 9px 18px; font-size: 0.95rem; font-weight: 700;
+    border: none; border-radius: 8px; cursor: pointer; outline: none;
+  }
+  #matchTakeBtn { background: #00e676; color: #083b1f; box-shadow: 0 3px 0 #009a50; }
+  #matchCloseBtn { background: #e94560; color: #fff; box-shadow: 0 3px 0 #a52a40; }
+
+  #coinMsg {
+    position: fixed; top: 50%; left: 50%;
+    transform: translate(-50%, -50%) scale(0.8);
+    z-index: 35;
+    padding: 12px 22px; border-radius: 12px;
+    background: rgba(255,213,79,0.95); color: #1a1a2e;
+    font-size: 1rem; font-weight: 700;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+  }
+  #coinMsg.visible { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+
+  button:focus { outline: none; }
+</style>
+</head>
+<body>
+
+  <div id="bg">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#ff9a3c"/>
+          <stop offset="35%" stop-color="#ff5e7e"/>
+          <stop offset="70%" stop-color="#7b5cff"/>
+          <stop offset="100%" stop-color="#00c9ff"/>
+        </linearGradient>
+        <radialGradient id="glow" cx="50%" cy="45%" r="55%">
+          <stop offset="0%" stop-color="#ffffff" stop-opacity="0.55"/>
+          <stop offset="60%" stop-color="#ffe66d" stop-opacity="0.18"/>
+          <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+        </radialGradient>
+        <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="6"/>
+        </filter>
+      </defs>
+      <rect width="1280" height="720" fill="url(#bgGrad)"/>
+      <circle cx="640" cy="330" r="520" fill="url(#glow)"/>
+      <g font-family="Arial Black, Impact, sans-serif" font-weight="900" filter="url(#soft)" opacity="0.35">
+        <text x="90"  y="140" font-size="150" fill="#fff">7</text>
+        <text x="1080" y="180" font-size="130" fill="#ffe66d">3</text>
+        <text x="180" y="650" font-size="140" fill="#00e0ff">9</text>
+        <text x="1050" y="660" font-size="150" fill="#fff">2</text>
+        <text x="600" y="120" font-size="110" fill="#ff5e7e">5</text>
+        <text x="620" y="700" font-size="120" fill="#7b5cff">8</text>
+      </g>
+      <g font-family="Arial Black, sans-serif" font-weight="900" opacity="0.55">
+        <text x="340" y="180" font-size="70" fill="#ffffff">+</text>
+        <text x="900" y="220" font-size="80" fill="#ffe66d">×</text>
+        <text x="260" y="470" font-size="75" fill="#00e0ff">÷</text>
+        <text x="950" y="560" font-size="85" fill="#ffffff">=</text>
+        <text x="560" y="90"  font-size="65" fill="#ff5e7e">π</text>
+        <text x="700" y="640" font-size="70" fill="#ffe66d">√</text>
+        <text x="120" y="330" font-size="60" fill="#ffffff">%</text>
+        <text x="1150" y="380" font-size="65" fill="#00e0ff">∞</text>
+      </g>
+      <g transform="translate(60,470) rotate(-8)">
+        <rect x="0" y="0" width="180" height="130" rx="10" fill="#e94560" stroke="#fff" stroke-width="5"/>
+        <rect x="0" y="0" width="22" height="130" rx="8" fill="#b71c3a"/>
+        <text x="95" y="78" font-family="Arial Black" font-size="40" fill="#fff" text-anchor="middle">ABC</text>
+      </g>
+      <g transform="translate(30,560) rotate(6)">
+        <rect x="0" y="0" width="200" height="140" rx="10" fill="#ffb703" stroke="#fff" stroke-width="5"/>
+        <rect x="0" y="0" width="24" height="140" rx="8" fill="#c98600"/>
+        <text x="108" y="85" font-family="Arial Black" font-size="42" fill="#5a2d00" text-anchor="middle">123</text>
+      </g>
+      <g transform="translate(1020,480) rotate(9)">
+        <rect x="0" y="0" width="190" height="135" rx="10" fill="#00c9ff" stroke="#fff" stroke-width="5"/>
+        <rect x="168" y="0" width="22" height="135" rx="8" fill="#007a9e"/>
+        <text x="90" y="82" font-family="Arial Black" font-size="40" fill="#003f5c" text-anchor="middle">XYZ</text>
+      </g>
+      <g transform="translate(1060,570) rotate(-7)">
+        <rect x="0" y="0" width="175" height="125" rx="10" fill="#a06bff" stroke="#fff" stroke-width="5"/>
+        <rect x="153" y="0" width="22" height="125" rx="8" fill="#6a3fc4"/>
+        <text x="85" y="78" font-family="Arial Black" font-size="38" fill="#fff" text-anchor="middle">∑∫</text>
+      </g>
+
+      <g fill="none" stroke="#ffffff" stroke-width="5" opacity="0.5">
+        <rect x="480" y="120" width="120" height="120" rx="16"/>
+        <text x="540" y="195" font-family="Arial Black, sans-serif" font-weight="900"
+              font-size="64" fill="#ffffff" text-anchor="middle" opacity="0.85">4</text>
+
+        <rect x="700" y="470" width="120" height="120" rx="16"/>
+        <text x="760" y="545" font-family="Arial Black, sans-serif" font-weight="900"
+              font-size="64" fill="#ffffff" text-anchor="middle" opacity="0.85">6</text>
+
+        <rect x="820" y="130" width="90"  height="90"  rx="14"/>
+        <text x="865" y="190" font-family="Arial Black, sans-serif" font-weight="900"
+              font-size="48" fill="#ffffff" text-anchor="middle" opacity="0.85">1</text>
+
+        <rect x="380" y="500" width="90"  height="90"  rx="14"/>
+        <text x="425" y="560" font-family="Arial Black, sans-serif" font-weight="900"
+              font-size="48" fill="#ffffff" text-anchor="middle" opacity="0.85">0</text>
+      </g>
+
+      <g fill="#ffe66d" opacity="0.6">
+        <circle cx="600" cy="180" r="18"/>
+        <circle cx="760" cy="530" r="16"/>
+        <circle cx="870" cy="175" r="14"/>
+        <circle cx="425" cy="545" r="14"/>
+      </g>
+      <ellipse cx="640" cy="360" rx="330" ry="130" fill="#ffffff" opacity="0.14"/>
+    </svg>
+  </div>
+
+  <!-- Шаблон значка монеты -->
+  <template id="coinTpl">
+    <span class="coin-icon">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+        <defs>
+          <radialGradient id="coinGradTpl" cx="40%" cy="35%" r="70%">
+            <stop offset="0%" stop-color="#ffe57a"/>
+            <stop offset="45%" stop-color="#f7b733"/>
+            <stop offset="100%" stop-color="#d98200"/>
+          </radialGradient>
+        </defs>
+        <circle cx="60" cy="60" r="54" fill="url(#coinGradTpl)" stroke="#b86b0a" stroke-width="4"/>
+        <circle cx="60" cy="60" r="42" fill="none" stroke="#c97a10" stroke-width="3" opacity="0.8"/>
+        <text x="60" y="78" text-anchor="middle"
+              font-family="Arial Black, Arial, sans-serif" font-weight="900"
+              font-size="56" fill="#fff3a6" stroke="#c97a10" stroke-width="1.5">$</text>
+      </svg>
+    </span>
+  </template>
+
+  <div id="menu">
+    <h1>🧩 Числовая головоломка</h1>
+    <div class="counter">Пройдено уровней: <b id="menuProgress">0</b></div>
+    <div class="counter">Монеты: <b id="menuCoins">0</b> <span data-coin></span></div>
+    <button id="playBtn" class="btn-main">Играть</button>
+  </div>
+
+  <button id="levelSelectBtn" class="btn-secondary" style="display:none;">🎯 Уровни</button>
+  <button id="settingsBtn" class="btn-secondary">⚙️ Усложнения</button>
+
+  <div id="settingsPanel">
+    <h2>⚙️ Усложнения</h2>
+    <div class="setting-row">
+      <label>
+        <input type="checkbox" id="idleEnabled" checked>
+        💥 Взрыв при простое
+      </label>
+      <div class="slider-line">
+        <span>Время:</span>
+        <input type="range" id="idleTime" min="5" max="35" value="10" step="1">
+        <span class="val" id="idleTimeVal">10 сек</span>
+      </div>
+    </div>
+    <button id="settingsBackBtn" class="btn-secondary">⬅ Назад</button>
+  </div>
+
+  <div id="levelSelect">
+    <div class="panel">
+      <h2>Выбери уровень</h2>
+      <div class="grid" id="levelGrid"></div>
+      <button class="closeBtn" id="levelSelectClose">Закрыть</button>
+    </div>
+  </div>
+
+  <div id="game">
+    <div id="hud">
+      <div class="stat">Ходы: <b id="movesCount">0</b></div>
+      <div class="stat">Время: <b id="timeCount">00:00</b></div>
+      <div class="stat">Монеты: <b id="hudCoins">0</b> <span data-coin></span></div>
+      <button id="pauseBtn">⏸ Пауза</button>
+      <button id="menuBtn">🏠 В меню</button>
+    </div>
+    <div id="info">Уровень 1 · Поле 3×3</div>
+    <div id="boardWrap">
+      <div id="board"></div>
+      <div id="pauseOverlay">
+        <div class="label">⏸ Пауза</div>
+        <button id="resumeBtn">Продолжить</button>
+      </div>
+    </div>
+    <div id="win">🎉 Уровень пройден!</div>
+    <button id="restart">Перемешать заново</button>
+  </div>
+
+  <div id="explosionOverlay">
+    <div class="box">
+      <div class="label">💥 Взрыв! Числа перемешаны</div>
+      <button id="undoBtn">↩ Вернуть за 100 <span data-coin></span></button>
+      <button id="closeExplosionBtn">✖ Убрать</button>
+    </div>
+  </div>
+
+  <!-- Летающая монета -->
+  <div id="flyingCoin" title="Поймай меня!">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 220">
+      <defs>
+        <radialGradient id="coinFace" cx="42%" cy="35%" r="70%">
+          <stop offset="0%" stop-color="#fff6a8"/>
+          <stop offset="45%" stop-color="#ffd43b"/>
+          <stop offset="80%" stop-color="#f5a623"/>
+          <stop offset="100%" stop-color="#c97a10"/>
+        </radialGradient>
+        <linearGradient id="coinEdge" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#ffcf40"/>
+          <stop offset="50%" stop-color="#f5a623"/>
+          <stop offset="100%" stop-color="#b86b0a"/>
+        </linearGradient>
+        <linearGradient id="wingGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#ffffff"/>
+          <stop offset="55%" stop-color="#e3f1f8"/>
+          <stop offset="100%" stop-color="#a9c7d8"/>
+        </linearGradient>
+      </defs>
+
+      <g transform="translate(0,10)">
+        <path d="M132,98 C95,70 55,55 18,58 C36,74 40,88 48,104 C66,90 84,88 102,96 C86,104 76,112 70,126 C90,116 110,112 130,116 Z"
+              fill="url(#wingGrad)" stroke="#6b8fa3" stroke-width="2"/>
+        <path d="M40,88 C58,82 76,84 96,94" fill="none" stroke="#9cb9c9" stroke-width="2"/>
+        <path d="M52,104 C70,98 86,100 104,108" fill="none" stroke="#9cb9c9" stroke-width="2"/>
+        <path d="M66,68 C84,66 104,72 122,84" fill="none" stroke="#9cb9c9" stroke-width="2"/>
+      </g>
+
+      <g transform="translate(360,0) scale(-1,1) translate(0,10)">
+        <path d="M132,98 C95,70 55,55 18,58 C36,74 40,88 48,104 C66,90 84,88 102,96 C86,104 76,112 70,126 C90,116 110,112 130,116 Z"
+              fill="url(#wingGrad)" stroke="#6b8fa3" stroke-width="2"/>
+        <path d="M40,88 C58,82 76,84 96,94" fill="none" stroke="#9cb9c9" stroke-width="2"/>
+        <path d="M52,104 C70,98 86,100 104,108" fill="none" stroke="#9cb9c9" stroke-width="2"/>
+        <path d="M66,68 C84,66 104,72 122,84" fill="none" stroke="#9cb9c9" stroke-width="2"/>
+      </g>
+
+      <g transform="translate(180,118)">
+        <ellipse cx="0" cy="10" rx="58" ry="58" fill="url(#coinEdge)" stroke="#8f5206" stroke-width="2"/>
+        <circle cx="0" cy="0" r="58" fill="url(#coinFace)" stroke="#b86b0a" stroke-width="2.5"/>
+        <circle cx="0" cy="0" r="46" fill="none" stroke="#fff3a6" stroke-width="3" opacity="0.75"/>
+        <circle cx="0" cy="0" r="40" fill="none" stroke="#c97a10" stroke-width="1.5" opacity="0.6"/>
+        <text x="0" y="16" text-anchor="middle"
+              font-family="Arial Black, Arial, sans-serif" font-weight="900"
+              font-size="54" fill="#b86b0a" opacity="0.7">$</text>
+        <text x="0" y="14" text-anchor="middle"
+              font-family="Arial Black, Arial, sans-serif" font-weight="900"
+              font-size="54" fill="#fff3a6" stroke="#c97a10" stroke-width="1.2">$</text>
+        <ellipse cx="-18" cy="-22" rx="14" ry="8" fill="#ffffff" opacity="0.35" transform="rotate(-25 -18 -22)"/>
+      </g>
+    </svg>
+  </div>
+
+  <div id="matchOverlay">
+    <div class="panel">
+      <h2>✨ Бонус: Три в ряд</h2>
+      <div class="info">Собрано монет: <b id="matchScore">0</b> <span data-coin></span></div>
+      <div id="matchGrid"></div>
+      <div class="row">
+        <button id="matchTakeBtn">Забрать</button>
+        <button id="matchCloseBtn">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="coinMsg"></div>
+
+  <audio id="bgMusic" loop preload="auto">
+    <source src="https://opengameart.org/sites/default/files/cozy_puzzle_in-game_2_bpm90.mp3" type="audio/mpeg">
+  </audio>
+  <button id="musicBtn">🔇 Музыка</button>
+
+<script>
+const menuEl = document.getElementById('menu');
+const settingsPanel = document.getElementById('settingsPanel');
+const settingsBtn = document.getElementById('settingsBtn');
+const settingsBackBtn = document.getElementById('settingsBackBtn');
+const gameEl = document.getElementById('game');
+const menuProgressEl = document.getElementById('menuProgress');
+const menuCoinsEl = document.getElementById('menuCoins');
+const hudCoinsEl = document.getElementById('hudCoins');
+const playBtn = document.getElementById('playBtn');
+const levelSelectBtn = document.getElementById('levelSelectBtn');
+const levelSelectEl = document.getElementById('levelSelect');
+const levelGridEl = document.getElementById('levelGrid');
+const levelSelectClose = document.getElementById('levelSelectClose');
+const boardEl = document.getElementById('board');
+const infoEl = document.getElementById('info');
+const winEl = document.getElementById('win');
+const restartBtn = document.getElementById('restart');
+const movesEl = document.getElementById('movesCount');
+const timeEl = document.getElementById('timeCount');
+const pauseBtn = document.getElementById('pauseBtn');
+const menuBtn = document.getElementById('menuBtn');
+const pauseOverlay = document.getElementById('pauseOverlay');
+const resumeBtn = document.getElementById('resumeBtn');
+
+const explosionOverlay = document.getElementById('explosionOverlay');
+const undoBtn = document.getElementById('undoBtn');
+const closeExplosionBtn = document.getElementById('closeExplosionBtn');
+const coinMsg = document.getElementById('coinMsg');
+
+const flyingCoinEl = document.getElementById('flyingCoin');
+const matchOverlay = document.getElementById('matchOverlay');
+const matchGridEl = document.getElementById('matchGrid');
+const matchScoreEl = document.getElementById('matchScore');
+const matchTakeBtn = document.getElementById('matchTakeBtn');
+const matchCloseBtn = document.getElementById('matchCloseBtn');
+
+const idleEnabledEl = document.getElementById('idleEnabled');
+const idleTimeEl = document.getElementById('idleTime');
+const idleTimeValEl = document.getElementById('idleTimeVal');
+
+const bgMusic = document.getElementById('bgMusic');
+const musicBtn = document.getElementById('musicBtn');
+
+let size = 3;
+let tiles = [];
+let level = 1;
+let solvedLevels = 0;
+let maxUnlocked = 1;
+let tileSize = 0;
+
+let coins = 0;
+const UNDO_COST = 100;
+
+let moves = 0;
+let seconds = 0;
+let timerId = null;
+let paused = false;
+let levelActive = false;
+let musicPlaying = false;
+
+let idleEnabled = true;
+let idleLimit = 10;
+let idleSeconds = 0;
+let idleTimerId = null;
+
+let preExplosionTiles = null;
+let explosionActive = false;
+let explosionHideTimeout = null;
+const EXPLOSION_TIMEOUT = 7000;
+
+// Заполняем все [data-coin] значком монеты
+const coinTpl = document.getElementById('coinTpl');
+document.querySelectorAll('[data-coin]').forEach(el => {
+  el.innerHTML = coinTpl.innerHTML;
+});
+
+function makeCoinHTML() {
+  return coinTpl.innerHTML;
+}
+
+// ===== МУЗЫКА =====
+let musicAutoStarted = false;
+function tryAutoStartMusic() {
+  if (musicAutoStarted) return;
+  musicAutoStarted = true;
+  if (localStorage.getItem('musicMuted') === '1') return;
+  bgMusic.play().then(() => {
+    musicPlaying = true;
+    musicBtn.textContent = '🔊 Музыка';
+  }).catch(() => {});
+}
+document.addEventListener('click', tryAutoStartMusic, { once: true });
+document.addEventListener('keydown', tryAutoStartMusic, { once: true });
+
+function showCoinMsg(text) {
+  coinMsg.innerHTML = text;
+  coinMsg.classList.add('visible');
+  setTimeout(() => coinMsg.classList.remove('visible'), 1200);
+}
+
+function updateCoinDisplays() {
+  menuCoinsEl.textContent = coins;
+  hudCoinsEl.textContent = coins;
+  if (explosionActive) {
+    undoBtn.disabled = coins < UNDO_COST;
+    undoBtn.innerHTML = coins >= UNDO_COST
+      ? `↩ Вернуть за ${UNDO_COST} <span data-coin>${makeCoinHTML()}</span>`
+      : `Нужно ${UNDO_COST} <span data-coin>${makeCoinHTML()}</span>`;
+  }
+}
+
+// ===== НАСТРОЙКИ ВЗРЫВА =====
+function loadIdleSettings() {
+  const enabled = localStorage.getItem('idleEnabled');
+  if (enabled !== null) idleEnabled = enabled === '1';
+  const limit = localStorage.getItem('idleLimit');
+  if (limit !== null) {
+    const v = parseInt(limit, 10);
+    if (!isNaN(v) && v >= 5 && v <= 35) idleLimit = v;
+  }
+  idleEnabledEl.checked = idleEnabled;
+  idleTimeEl.value = idleLimit;
+  idleTimeValEl.textContent = idleLimit + ' сек';
+}
+function saveIdleSettings() {
+  localStorage.setItem('idleEnabled', idleEnabled ? '1' : '0');
+  localStorage.setItem('idleLimit', String(idleLimit));
+}
+idleEnabledEl.addEventListener('change', () => {
+  idleEnabled = idleEnabledEl.checked;
+  saveIdleSettings();
+  if (!idleEnabled) stopIdleTimer();
+  else if (levelActive && !paused) startIdleTimer();
+});
+idleTimeEl.addEventListener('input', () => {
+  idleLimit = parseInt(idleTimeEl.value, 10);
+  idleTimeValEl.textContent = idleLimit + ' сек';
+  saveIdleSettings();
+  if (levelActive && !paused) restartIdleTimer();
+});
+
+function startIdleTimer() {
+  stopIdleTimer();
+  if (!idleEnabled) return;
+  idleSeconds = 0;
+  idleTimerId = setInterval(() => {
+    if (!levelActive || paused) return;
+    idleSeconds++;
+    if (idleSeconds >= idleLimit) onIdleExplosion();
+  }, 1000);
+}
+function restartIdleTimer() { idleSeconds = 0; }
+function stopIdleTimer() {
+  if (idleTimerId) { clearInterval(idleTimerId); idleTimerId = null; }
+  idleSeconds = 0;
+}
+
+function onIdleExplosion() {
+  if (explosionActive) return;
+  preExplosionTiles = tiles.slice();
+  explosionActive = true;
+  shuffle();
+  render();
+  idleSeconds = 0;
+
+  undoBtn.disabled = coins < UNDO_COST;
+  undoBtn.innerHTML = coins >= UNDO_COST
+    ? `↩ Вернуть за ${UNDO_COST} <span data-coin>${makeCoinHTML()}</span>`
+    : `Нужно ${UNDO_COST} <span data-coin>${makeCoinHTML()}</span>`;
+
+  explosionOverlay.classList.add('visible');
+
+  if (explosionHideTimeout) clearTimeout(explosionHideTimeout);
+  explosionHideTimeout = setTimeout(() => {
+    hideExplosionOverlay();
+  }, EXPLOSION_TIMEOUT);
+
+  startIdleTimer();
+}
+
+function hideExplosionOverlay() {
+  explosionActive = false;
+  preExplosionTiles = null;
+  explosionOverlay.classList.remove('visible');
+  if (explosionHideTimeout) {
+    clearTimeout(explosionHideTimeout);
+    explosionHideTimeout = null;
+  }
+}
+
+closeExplosionBtn.addEventListener('click', () => {
+  hideExplosionOverlay();
+});
+
+undoBtn.addEventListener('click', () => {
+  if (!explosionActive) return;
+  if (coins < UNDO_COST) {
+    showCoinMsg('Недостаточно монет!');
+    return;
+  }
+  coins -= UNDO_COST;
+  updateCoinDisplays();
+  saveProgress();
+  if (preExplosionTiles) {
+    tiles = preExplosionTiles.slice();
+    render();
+  }
+  hideExplosionOverlay();
+  showCoinMsg(`−${UNDO_COST} <span data-coin>${makeCoinHTML()}</span> · Возвращено`);
+});
+
+// ===== ПРОГРЕСС =====
+function loadProgress() {
+  const saved = localStorage.getItem('puzzleProgress');
+  if (saved) {
+    try {
+      const data = JSON.parse(saved);
+      level = data.level || 1;
+      solvedLevels = data.solvedLevels || 0;
+      maxUnlocked = data.maxUnlocked || level || 1;
+      coins = data.coins || 0;
+    } catch (e) {}
+  }
+  menuProgressEl.textContent = solvedLevels;
+  updateCoinDisplays();
+  updateLevelSelectButton();
+}
+function saveProgress() {
+  localStorage.setItem('puzzleProgress', JSON.stringify({ level, solvedLevels, maxUnlocked, coins }));
+  menuProgressEl.textContent = solvedLevels;
+  updateCoinDisplays();
+  updateLevelSelectButton();
+}
+function updateLevelSelectButton() {
+  levelSelectBtn.style.display = maxUnlocked > 1 ? 'inline-block' : 'none';
+}
+
+// ===== МЕНЮ / УРОВНИ / НАСТРОЙКИ =====
+settingsBtn.addEventListener('click', () => {
+  menuEl.classList.add('hidden');
+  settingsPanel.classList.add('visible');
+  settingsBtn.style.display = 'none';
+  levelSelectBtn.style.display = 'none';
+});
+settingsBackBtn.addEventListener('click', () => {
+  settingsPanel.classList.remove('visible');
+  menuEl.classList.remove('hidden');
+  settingsBtn.style.display = 'inline-block';
+  updateLevelSelectButton();
+});
+
+levelSelectBtn.addEventListener('click', openLevelSelect);
+function openLevelSelect() {
+  levelGridEl.innerHTML = '';
+  for (let i = 1; i <= maxUnlocked; i++) {
+    const btn = document.createElement('button');
+    btn.className = 'lvBtn' + (i === level ? ' current' : '');
+    btn.textContent = i;
+    btn.addEventListener('click', () => {
+      level = i;
+      saveProgress();
+      closeLevelSelect();
+      startLevelFromMenu();
+    });
+    levelGridEl.appendChild(btn);
+  }
+  levelSelectEl.classList.add('visible');
+}
+function closeLevelSelect() { levelSelectEl.classList.remove('visible'); }
+levelSelectClose.addEventListener('click', closeLevelSelect);
+levelSelectEl.addEventListener('click', (e) => {
+  if (e.target === levelSelectEl) closeLevelSelect();
+});
+
+playBtn.addEventListener('click', startLevelFromMenu);
+function startLevelFromMenu() {
+  menuEl.classList.add('hidden');
+  settingsPanel.classList.remove('visible');
+  gameEl.classList.add('visible');
+  settingsBtn.style.display = 'none';
+  levelSelectBtn.style.display = 'none';
+  initLevel();
+}
+
+menuBtn.addEventListener('click', () => {
+  levelActive = false;
+  stopTimer();
+  stopIdleTimer();
+  hideExplosionOverlay();
+  paused = false;
+  pauseOverlay.classList.remove('visible');
+  boardEl.classList.remove('paused');
+  gameEl.classList.remove('visible');
+  menuEl.classList.remove('hidden');
+  menuProgressEl.textContent = solvedLevels;
+  updateCoinDisplays();
+  settingsBtn.style.display = 'inline-block';
+  updateLevelSelectButton();
+});
+
+// ===== МУЗЫКА =====
+musicBtn.addEventListener('click', () => {
+  if (musicPlaying) {
+    bgMusic.pause();
+    musicBtn.textContent = '🔇 Музыка';
+    localStorage.setItem('musicMuted', '1');
+  } else {
+    bgMusic.play().then(() => {
+      musicPlaying = true;
+      musicBtn.textContent = '🔊 Музыка';
+      localStorage.setItem('musicMuted', '0');
+    }).catch(() => {
+      alert('Не удалось запустить музыку. Проверь интернет-соединение — трек загружается с OpenGameArt.');
+    });
+  }
+  musicPlaying = !musicPlaying;
+});
+
+// ===== ИГРА =====
+function formatTime(s) {
+  const m = Math.floor(s / 60).toString().padStart(2, '0');
+  const sec = (s % 60).toString().padStart(2, '0');
+  return `${m}:${sec}`;
+}
+function updateHud() {
+  movesEl.textContent = moves;
+  timeEl.textContent = formatTime(seconds);
+  hudCoinsEl.textContent = coins;
+}
+function startTimer() {
+  stopTimer();
+  timerId = setInterval(() => {
+    if (!paused && levelActive) {
+      seconds++;
+      timeEl.textContent = formatTime(seconds);
+    }
+  }, 1000);
+}
+function stopTimer() {
+  if (timerId) { clearInterval(timerId); timerId = null; }
+}
+
+function initLevel() {
+  size = Math.min(10, 3 + Math.floor((level - 1) / 12));
+  winEl.style.display = 'none';
+  infoEl.textContent = `Уровень ${level} · Поле ${size}×${size}`;
+  moves = 0;
+  seconds = 0;
+  paused = false;
+  levelActive = true;
+  hideExplosionOverlay();
+  pauseOverlay.classList.remove('visible');
+  boardEl.classList.remove('paused');
+  pauseBtn.textContent = '⏸ Пауза';
+  updateHud();
+  generateSolved();
+  shuffle();
+  render();
+  startTimer();
+  startIdleTimer();
+}
+function generateSolved() {
+  tiles = [];
+  const total = size * size;
+  for (let i = 1; i < total; i++) tiles.push(i);
+  tiles.push(0);
+}
+function shuffle() {
+  let emptyIdx = tiles.indexOf(0);
+  const movesCount = 200 * size;
+  for (let m = 0; m < movesCount; m++) {
+    const neighbors = getNeighbors(emptyIdx);
+    const pick = neighbors[Math.floor(Math.random() * neighbors.length)];
+    [tiles[emptyIdx], tiles[pick]] = [tiles[pick], tiles[emptyIdx]];
+    emptyIdx = pick;
+  }
+  if (isSolved()) shuffle();
+}
+function getNeighbors(idx) {
+  const r = Math.floor(idx / size), c = idx % size;
+  const res = [];
+  if (r > 0) res.push(idx - size);
+  if (r < size - 1) res.push(idx + size);
+  if (c > 0) res.push(idx - 1);
+  if (c < size - 1) res.push(idx + 1);
+  return res;
+}
+function render() {
+  boardEl.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+  const maxBoard = Math.min(window.innerWidth - 30, window.innerHeight - 260, 620);
+  tileSize = Math.floor((maxBoard - (size - 1) * 6 - 20) / size);
+  boardEl.innerHTML = '';
+  tiles.forEach((val, idx) => {
+    const div = document.createElement('div');
+    div.className = 'tile' + (val === 0 ? ' empty' : '');
+    if (val !== 0) {
+      div.textContent = val;
+      if (val === idx + 1) div.classList.add('correct');
+    }
+    div.style.width = tileSize + 'px';
+    div.style.height = tileSize + 'px';
+    div.style.fontSize = Math.max(12, tileSize * 0.4) + 'px';
+    div.addEventListener('click', () => tryMove(idx));
+    boardEl.appendChild(div);
+  });
+}
+function tryMove(idx) {
+  if (paused || !levelActive) return;
+  const emptyIdx = tiles.indexOf(0);
+  if (!getNeighbors(emptyIdx).includes(idx)) return;
+  [tiles[emptyIdx], tiles[idx]] = [tiles[idx], tiles[emptyIdx]];
+  moves++;
+  hideExplosionOverlay();
+  updateHud();
+  render();
+  restartIdleTimer();
+  if (isSolved()) onWin();
+}
+function isSolved() {
+  for (let i = 0; i < tiles.length - 1; i++) {
+    if (tiles[i] !== i + 1) return false;
+  }
+  return tiles[tiles.length - 1] === 0;
+}
+
+function calcReward(sec, gridSize) {
+  const target = Math.max(15, gridSize * gridSize * 2);
+  let ratio = 1 - sec / target;
+  ratio = Math.max(0, Math.min(1, ratio));
+  return 5 + Math.round(ratio * 25);
+}
+
+function onWin() {
+  levelActive = false;
+  stopTimer();
+  stopIdleTimer();
+  hideExplosionOverlay();
+
+  const reward = calcReward(seconds, size);
+  coins += reward;
+  winEl.innerHTML = `🎉 Уровень пройден! +${reward} <span data-coin>${makeCoinHTML()}</span>`;
+  winEl.style.display = 'block';
+  showCoinMsg(`+${reward} <span data-coin>${makeCoinHTML()}</span>`);
+
+  solvedLevels++;
+  if (level + 1 > maxUnlocked) maxUnlocked = level + 1;
+  level++;
+  saveProgress();
+  updateHud();
+
+  setTimeout(() => { initLevel(); }, 1400);
+}
+
+function setPaused(state) {
+  paused = state;
+  if (state) {
+    pauseOverlay.classList.add('visible');
+    boardEl.classList.add('paused');
+    pauseBtn.textContent = '▶ Продолжить';
+  } else {
+    pauseOverlay.classList.remove('visible');
+    boardEl.classList.remove('paused');
+    pauseBtn.textContent = '⏸ Пауза';
+  }
+}
+
+pauseBtn.addEventListener('click', () => {
+  if (!levelActive) return;
+  setPaused(!paused);
+});
+resumeBtn.addEventListener('click', () => setPaused(false));
+restartBtn.addEventListener('click', () => { initLevel(); });
+
+window.addEventListener('resize', () => {
+  if (gameEl.classList.contains('visible')) render();
+});
+
+// ===== ЛЕТАЮЩАЯ КРЫЛАТАЯ МОНЕТА (раз в 10–15 минут) =====
+let flyingCoinActive = false;
+let flyingCoinRaf = null;
+
+function scheduleFlyingCoin() {
+  const minMs = 10 * 60 * 1000;
+  const maxMs = 15 * 60 * 1000;
+  const delay = minMs + Math.random() * (maxMs - minMs);
+  setTimeout(() => {
+    if (matchOverlay.classList.contains('visible')) {
+      scheduleFlyingCoin();
+      return;
+    }
+    flyCoin();
+    scheduleFlyingCoin();
+  }, delay);
+}
+
+function flyCoin() {
+  if (flyingCoinActive) return;
+  flyingCoinActive = true;
+
+  const pad = 80;
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+
+  const side = Math.floor(Math.random() * 4);
+  let x, y, tx, ty;
+  if (side === 0) { x = -pad; y = Math.random() * (h - pad*2) + pad; tx = w + pad; ty = Math.random() * (h - pad*2) + pad; }
+  else if (side === 1) { x = w + pad; y = Math.random() * (h - pad*2) + pad; tx = -pad; ty = Math.random() * (h - pad*2) + pad; }
+  else if (side === 2) { x = Math.random() * (w - pad*2) + pad; y = -pad; tx = Math.random() * (w - pad*2) + pad; ty = h + pad; }
+  else { x = Math.random() * (w - pad*2) + pad; y = h + pad; tx = Math.random() * (w - pad*2) + pad; ty = -pad; }
+
+  const duration = 6500 + Math.random() * 3000;
+  const start = performance.now();
+
+  flyingCoinEl.style.display = 'block';
+  flyingCoinEl.style.left = x + 'px';
+  flyingCoinEl.style.top = y + 'px';
+
+  function step(now) {
+    const t = Math.min(1, (now - start) / duration);
+    const cx = x + (tx - x) * t + Math.sin(t * Math.PI * 4) * 30;
+    const cy = y + (ty - y) * t + Math.cos(t * Math.PI * 3) * 25;
+    flyingCoinEl.style.left = cx + 'px';
+    flyingCoinEl.style.top = cy + 'px';
+
+    if (t < 1 && flyingCoinActive) {
+      flyingCoinRaf = requestAnimationFrame(step);
+    } else if (flyingCoinActive) {
+      endFlyingCoin();
+    }
+  }
+  flyingCoinRaf = requestAnimationFrame(step);
+}
+
+function endFlyingCoin() {
+  flyingCoinActive = false;
+  flyingCoinEl.style.display = 'none';
+  if (flyingCoinRaf) { cancelAnimationFrame(flyingCoinRaf); flyingCoinRaf = null; }
+}
+
+flyingCoinEl.addEventListener('click', () => {
+  endFlyingCoin();
+  openMatchGame();
+});
+
+// ===== БОНУСНАЯ ИГРА «ТРИ В РЯД» =====
+const MATCH_TYPES = ['coin', 'gem', 'star', 'bell', 'clover'];
+const MATCH_EMOJI_MAP = {
+  coin: '', // будет заменено на SVG
+  gem: '💎',
+  star: '⭐',
+  bell: '🔔',
+  clover: '🍀'
+};
+
+let matchBoard = [];
+let matchSelected = null;
+let matchEarned = 0;
+let matchBusy = false;
+
+function openMatchGame() {
+  matchEarned = 0;
+  matchScoreEl.textContent = '0';
+  matchSelected = null;
+  matchBusy = false;
+  initMatchBoard();
+  renderMatchBoard();
+  matchOverlay.classList.add('visible');
+}
+
+function closeMatchGame() {
+  matchOverlay.classList.remove('visible');
+  if (matchEarned > 0) {
+    coins += matchEarned;
+    saveProgress();
+    updateHud();
+    showCoinMsg(`+${matchEarned} <span data-coin>${makeCoinHTML()}</span> из бонуса`);
+  }
+  matchEarned = 0;
+}
+
+matchTakeBtn.addEventListener('click', closeMatchGame);
+matchCloseBtn.addEventListener('click', closeMatchGame);
+
+function randType() {
+  return MATCH_TYPES[Math.floor(Math.random() * MATCH_TYPES.length)];
+}
+
+function initMatchBoard() {
+  do {
+    matchBoard = [];
+    for (let i = 0; i < 9; i++) matchBoard.push(randType());
+  } while (findMatches().length > 0);
+}
+
+function renderMatchBoard() {
+  matchGridEl.innerHTML = '';
+  matchBoard.forEach((type, idx) => {
+    const div = document.createElement('div');
+    div.className = 'matchTile' + (type === '' ? ' empty' : '');
+    if (matchSelected === idx) div.classList.add('selected');
+
+    if (type === 'coin') {
+      div.innerHTML = coinTpl.innerHTML;
+    } else if (type) {
+      div.textContent = MATCH_EMOJI_MAP[type] || type;
+    }
+
+    div.addEventListener('click', () => onMatchTileClick(idx));
+    matchGridEl.appendChild(div);
+  });
+}
+
+function onMatchTileClick(idx) {
+  if (matchBusy) return;
+  if (matchBoard[idx] === '') return;
+
+  if (matchSelected === null) {
+    matchSelected = idx;
+    renderMatchBoard();
+    return;
+  }
+  if (matchSelected === idx) {
+    matchSelected = null;
+    renderMatchBoard();
+    return;
+  }
+
+  if (!areAdjacent(matchSelected, idx)) {
+    matchSelected = idx;
+    renderMatchBoard();
+    return;
+  }
+
+  const a = matchSelected;
+  const b = idx;
+  matchSelected = null;
+  [matchBoard[a], matchBoard[b]] = [matchBoard[b], matchBoard[a]];
+  renderMatchBoard();
+
+  const matches = findMatches();
+  if (matches.length === 0) {
+    setTimeout(() => {
+      [matchBoard[a], matchBoard[b]] = [matchBoard[b], matchBoard[a]];
+      renderMatchBoard();
+    }, 250);
+    return;
+  }
+
+  matchBusy = true;
+  setTimeout(() => {
+    processMatches();
+  }, 200);
+}
+
+function areAdjacent(i, j) {
+  const r1 = Math.floor(i / 3), c1 = i % 3;
+  const r2 = Math.floor(j / 3), c2 = j % 3;
+  return Math.abs(r1 - r2) + Math.abs(c1 - c2) === 1;
+}
+
+function findMatches() {
+  const matched = new Set();
+  for (let r = 0; r < 3; r++) {
+    const a = r * 3, b = r * 3 + 1, c = r * 3 + 2;
+    if (matchBoard[a] && matchBoard[a] === matchBoard[b] && matchBoard[a] === matchBoard[c]) {
+      matched.add(a); matched.add(b); matched.add(c);
+    }
+  }
+  for (let c = 0; c < 3; c++) {
+    const a = c, b = c + 3, d = c + 6;
+    if (matchBoard[a] && matchBoard[a] === matchBoard[b] && matchBoard[a] === matchBoard[d]) {
+      matched.add(a); matched.add(b); matched.add(d);
+    }
+  }
+  return Array.from(matched);
+}
+
+function processMatches() {
+  const matches = findMatches();
+  if (matches.length === 0) {
+    matchBusy = false;
+    return;
+  }
+
+  const gained = matches.length / 3;
+  matchEarned += gained;
+  matchScoreEl.textContent = matchEarned;
+
+  matches.forEach(i => { matchBoard[i] = ''; });
+  renderMatchBoard();
+
+  setTimeout(() => {
+    for (let c = 0; c < 3; c++) {
+      const col = [matchBoard[c], matchBoard[c + 3], matchBoard[c + 6]];
+      const filtered = col.filter(x => x !== '');
+      while (filtered.length < 3) filtered.unshift(randType());
+      matchBoard[c] = filtered[0];
+      matchBoard[c + 3] = filtered[1];
+      matchBoard[c + 6] = filtered[2];
+    }
+    renderMatchBoard();
+    setTimeout(() => {
+      processMatches();
+    }, 250);
+  }, 250);
+}
+
+// ===== СТАРТ =====
+loadProgress();
+loadIdleSettings();
+scheduleFlyingCoin();
+</script>
+</body>
+</html>
